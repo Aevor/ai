@@ -20,9 +20,9 @@ All currently implemented versioned endpoints use the shared `/v1` prefix.
 | `POST /v1/summarize-diff` | POST | Accepts a Git diff and returns a structured `PRSummary`. |
 | `GET /` | GET | Service root status check. |
 
-### Planned Platform Inference Operations
+### Platform Inference Operations
 
-The following API operations are planned for future implementation and are not yet available in the current service:
+The following POST inference routes accept typed, bounded Platform requests. Responses are proposals or analyses only; the AI service never applies changes or accesses GitHub. Deployment requires the separate service authentication change.
 
 - `/v1/analyze`
 - `/v1/analyze-repository`
