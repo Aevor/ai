@@ -1,0 +1,328 @@
+[
+  {
+    "operation": "analyze",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "query": "What is wrong?"
+    },
+    "response": {
+      "summary": "Subtraction",
+      "insights": [
+        {
+          "type": "bug",
+          "file_path": "src/main.py",
+          "start_line": 1,
+          "end_line": 2,
+          "message": "Uses subtraction",
+          "confidence": 0.9
+        }
+      ],
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "analyze-repository",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "structure": {
+        "languages": [
+          "Python"
+        ],
+        "files": 1,
+        "chunks": 1,
+        "entry_points": [
+          "src/main.py"
+        ],
+        "app_scopes": [
+          "src"
+        ],
+        "config_files": [],
+        "test_files": [],
+        "build_files": []
+      }
+    },
+    "response": {
+      "overview": "One Python entry point",
+      "components": [
+        {
+          "name": "main",
+          "kind": "module",
+          "path": "src/main.py",
+          "description": "Entry point",
+          "responsibilities": []
+        }
+      ],
+      "relationships": [],
+      "conventions": [],
+      "engineering_decisions": [],
+      "databases": [],
+      "external_integrations": [],
+      "uncertainty": [
+        "Other dependencies unknown"
+      ],
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "analyze-issue",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "issue": {
+        "number": 1,
+        "title": "Addition is wrong",
+        "state": "open",
+        "author_login": "example"
+      }
+    },
+    "response": {
+      "summary": "Addition is wrong",
+      "root_cause": "Subtraction observed in supplied function",
+      "affected_files": [
+        "src/main.py"
+      ],
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "propose-solution",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "issue": {
+        "number": 1,
+        "title": "Addition is wrong",
+        "state": "open",
+        "author_login": "example"
+      },
+      "issue_analysis": {
+        "summary": "Addition is wrong",
+        "root_cause": "Subtraction observed in supplied function",
+        "affected_files": [
+          "src/main.py"
+        ],
+        "status": "ok"
+      }
+    },
+    "response": {
+      "summary": "Use addition",
+      "approach": "Replace the subtraction expression",
+      "risks": [
+        "Check callers"
+      ],
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "generate-changes",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "issue": {
+        "number": 1,
+        "title": "Addition is wrong",
+        "state": "open",
+        "author_login": "example"
+      },
+      "issue_analysis": {
+        "summary": "Addition is wrong",
+        "root_cause": "Subtraction observed in supplied function",
+        "affected_files": [
+          "src/main.py"
+        ],
+        "status": "ok"
+      },
+      "solution_proposal": {
+        "summary": "Use addition",
+        "approach": "Replace the subtraction expression",
+        "risks": [
+          "Check callers"
+        ],
+        "status": "ok"
+      }
+    },
+    "response": {
+      "summary": "Proposed arithmetic correction",
+      "changes": [
+        {
+          "file_path": "src/main.py",
+          "operation": "modify",
+          "symbol": "add",
+          "rationale": "Correct operator",
+          "original_context": "return a - b",
+          "proposed_content": "return a + b"
+        }
+      ],
+      "tests": [
+        {
+          "file_path": "tests/test_main.py",
+          "operation": "add",
+          "proposed_content": "def test_add():\n    assert add(1, 2) == 3",
+          "rationale": "Regression test"
+        }
+      ],
+      "assumptions": [],
+      "uncertainty": "Caller behavior unverified",
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "analyze-impact",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "target": {
+        "file_path": "src/other.py"
+      },
+      "direct_impacts": []
+    },
+    "response": {
+      "summary": "Potential impact",
+      "impacts": [
+        {
+          "file_path": "src/main.py",
+          "kind": "possible caller",
+          "confidence": 0.4,
+          "rationale": "Possible: context suggests a relationship"
+        }
+      ],
+      "risks": [],
+      "uncertainty": "Call graph missing",
+      "status": "ok"
+    }
+  },
+  {
+    "operation": "analyze-pr-feedback",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "context_chunks": [
+        {
+          "id": "chunk-1",
+          "file_path": "src/main.py",
+          "language": "Python",
+          "file_role": "source",
+          "chunk_index": 0,
+          "start_line": 1,
+          "end_line": 3,
+          "content": "def add(a, b):\n    return a - b\n",
+          "symbol_type": "function"
+        }
+      ],
+      "pull_request": {
+        "number": 2,
+        "title": "Fix",
+        "body": "",
+        "author_login": "example",
+        "state": "open",
+        "head_sha": "abc"
+      },
+      "checks": [],
+      "reviews": [],
+      "review_comments": [],
+      "issue_comments": [],
+      "files": []
+    },
+    "response": {
+      "summary": "No feedback supplied",
+      "blocking": [],
+      "non_blocking": [],
+      "insufficient_context": true,
+      "status": "partial"
+    }
+  },
+  {
+    "operation": "analyze-validation",
+    "request": {
+      "repository_id": "repository-test",
+      "repository_name": "example/repo",
+      "toolchains": [
+        "python"
+      ],
+      "failure_class": "test_failure",
+      "summary": "Tests failed",
+      "checks": [
+        {
+          "name": "pytest",
+          "status": "failed",
+          "message": "assertion failed"
+        }
+      ]
+    },
+    "response": {
+      "summary": "Assertion failed",
+      "root_cause": "Unknown without test source",
+      "suggestions": [
+        "Inspect failing assertion"
+      ],
+      "status": "partial"
+    }
+  }
+]
