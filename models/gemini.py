@@ -86,33 +86,32 @@ class GeminiProvider(BaseModelProvider):
             }
         }
 
-        params = {"key": self.api_key}
+        headers = {"x-goog-api-key": self.api_key}
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
-                response = await client.post(url, json=payload, params=params)
+                response = await client.post(url, json=payload, headers=headers)
 
             if response.status_code != 200:
                 raise GeminiResponseError(
-                    f"Gemini API call failed with status code {response.status_code}: {response.text}"
+                    f"Gemini API call failed with status code {response.status_code}"
                 )
 
-            response_data = response.json()
-
             try:
+                response_data = response.json()
                 candidate = response_data["candidates"][0]
                 text_content = candidate["content"]["parts"][0]["text"]
-            except (KeyError, IndexError) as err:
+            except (ValueError, KeyError, IndexError, TypeError):
                 raise GeminiResponseError(
-                    f"Invalid Gemini response structure: {response_data}"
-                ) from err
+                    "Invalid Gemini response structure"
+                ) from None
 
             try:
                 return response_schema.model_validate_json(text_content)
-            except ValidationError as err:
+            except (ValidationError, TypeError):
                 raise GeminiResponseError(
-                    f"Generated content failed validation against schema: {text_content}"
+                    "Generated content failed validation against schema"
                 ) from err
 
-        except httpx.HTTPError as err:
-            raise GeminiResponseError(f"HTTP communication with Gemini failed: {err}") from err
+        except httpx.HTTPError:
+            raise GeminiResponseError("HTTP communication with Gemini failed") from None

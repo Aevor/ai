@@ -1,4 +1,6 @@
 import logging
+import traceback
+from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from services.core.config import settings
@@ -11,18 +13,29 @@ logger = logging.getLogger("services.main")
 
 app = FastAPI(
     title=settings.APP_NAME,
-    debug=settings.DEBUG,
+    debug=False,
     version="0.1.0"
 )
 
 # Register canonical versioned routes (/v1/...) matching the Platform client contract
 app.include_router(root_router)
 
+@app.middleware("http")
+async def safe_error_boundary(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        return await global_exception_handler(request, exc)
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    """Global exception handler to capture raw stack traces and return a sanitized response."""
-    # Log the exception stack trace internally for developers
-    logger.error("Unhandled exception: %s at path %s", exc, request.url.path, exc_info=True)
+    """Return a generic error and log frame locations without exception payloads."""
+    frames = traceback.extract_tb(exc.__traceback__, limit=12)
+    locations = " -> ".join(
+        f"{Path(frame.filename).name}:{frame.lineno}" for frame in frames
+    )
+    logger.error("Unhandled application exception; frames=%s", locations)
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal server error"}

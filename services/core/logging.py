@@ -22,6 +22,10 @@ def setup_logging() -> None:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(formatter)
 
+    # HTTP transport debug logs can include request headers or other payloads.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.CRITICAL + 1)
+
     root_logger = logging.getLogger()
     root_logger.setLevel(log_level)
 

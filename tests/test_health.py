@@ -38,3 +38,19 @@ def test_global_exception_handler():
     assert response.json() == {"detail": "Internal server error"}
 
 
+
+
+def test_global_error_logging_excludes_exception_payload(caplog):
+    from fastapi.testclient import TestClient
+    from services.main import app
+
+    @app.get("/v1/safe-error-test")
+    async def safe_error_test():
+        raise RuntimeError("sentinel-exception-secret")
+
+    with TestClient(app) as client:
+        response = client.get("/v1/safe-error-test")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}
+    assert "sentinel-exception-secret" not in caplog.text
+    assert "Unhandled application exception; frames=" in caplog.text
