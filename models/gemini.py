@@ -3,6 +3,7 @@ from typing import Type, TypeVar
 from pydantic import BaseModel, ValidationError
 from services.core.config import settings
 from models.base import BaseModelProvider
+from models.gemini_schema import convert_schema
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -22,36 +23,7 @@ class GeminiProvider(BaseModelProvider):
         self.model = model or settings.GEMINI_MODEL
 
     def _convert_schema(self, schema: dict) -> dict:
-        """Translates standard JSON schema types into Gemini-compatible uppercase OpenAPI types."""
-        type_mapping = {
-            "string": "STRING",
-            "object": "OBJECT",
-            "array": "ARRAY",
-            "integer": "INTEGER",
-            "boolean": "BOOLEAN",
-            "number": "NUMBER"
-        }
-
-        cleaned = {}
-        if "type" in schema:
-            raw_type = schema["type"]
-            cleaned["type"] = type_mapping.get(raw_type, "TYPE_UNSPECIFIED")
-
-        if "description" in schema:
-            cleaned["description"] = schema["description"]
-
-        if cleaned.get("type") == "OBJECT":
-            if "properties" in schema:
-                cleaned["properties"] = {
-                    k: self._convert_schema(v) for k, v in schema["properties"].items()
-                }
-            if "required" in schema:
-                cleaned["required"] = schema["required"]
-        elif cleaned.get("type") == "ARRAY":
-            if "items" in schema:
-                cleaned["items"] = self._convert_schema(schema["items"])
-
-        return cleaned
+        return convert_schema(schema)
 
     async def generate_structured(
         self,

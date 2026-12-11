@@ -141,3 +141,17 @@ Run the full automated test suite:
 ```bash
 pytest
 ```
+
+
+## Structured response schema
+
+The Gemini adapter translates Pydantic JSON Schema into the REST responseSchema
+format: scalar types, declared object properties and required fields, arrays
+with item schemas and size bounds, string enums/constants, string length and
+pattern constraints, numeric inclusive bounds, acyclic local definitions,
+non-null unions, and a single nullable alternative. Metadata such as defaults,
+titles and examples is not a validation constraint. Other validation keywords
+(including exclusive bounds, arbitrary maps and recursive references) fail
+before network I/O. The returned JSON is still validated by Pydantic; model
+generation is not a substitute for application validation. See
+[Gemini API structured output](https://ai.google.dev/api/generate-content).
