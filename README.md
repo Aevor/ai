@@ -37,6 +37,8 @@ The following API operations are planned for future implementation and are not y
 
 ## Two-Service Local Setup
 
+Use Python 3.11 or 3.12.
+
 The local development environment consists of the Aevor Platform and the Aevor AI microservice:
 
 | Component | Repository | Runtime | Default Port | Default Config / Address |
@@ -113,8 +115,10 @@ To build and run the containerized service locally:
 docker build -t aevor-ai .
 
 # Run the container on port 11434
-docker run -p 11434:11434 --env-file .env aevor-ai
+docker run --name aevor-ai -p 11434:11434 --env-file .env aevor-ai
 ```
+
+The image includes only the service, provider and prompt packages. Its health check uses `GET /v1/health` at the configured port; verify with `curl -f http://localhost:11434/v1/health` and `docker inspect --format='{{.State.Health.Status}}' aevor-ai`.
 
 The `.dockerignore` file excludes environment secrets, Git metadata, virtual environments, and unnecessary development files from the Docker build context.
 
@@ -141,3 +145,5 @@ Run the full automated test suite:
 ```bash
 pytest
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow. CI runs pytest on Python 3.11/3.12 and a Docker build/start health smoke test, without live credentials.
