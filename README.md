@@ -141,3 +141,17 @@ Run the full automated test suite:
 ```bash
 pytest
 ```
+
+
+## Service-to-service authentication and budgets
+
+Set AI_SERVICE_API_KEY to a strong dedicated secret, different from GEMINI_API_KEY.
+Configure Platform with the same AI_SERVICE_API_KEY; it sends Authorization: Bearer
+on inference requests. Missing configuration prevents startup unless ENV=development
+and AI_ALLOW_UNAUTHENTICATED=true is explicitly selected. Never enable that opt-in
+for an exposed deployment. Health/readiness probes remain public.
+MAX_INFERENCE_BODY_BYTES defaults to 4194304 and is capped at 8 MiB; oversized
+requests, including streaming bodies, fail before request parsing. Diff length
+and metadata have separate limits, and provider output has a token/byte budget.
+Future inference routes must define explicit typed collection and text limits.
+Validation errors are deliberately generic to avoid reflecting repository data.
