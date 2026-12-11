@@ -1,0 +1,50 @@
+name: AI CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    env:
+      ENV: development
+      AI_ALLOW_UNAUTHENTICATED: "true"
+      GEMINI_API_KEY: ""
+      AI_SERVICE_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t aevor-ai:ci .
+      - name: Start container and check canonical health route
+        run: |
+          docker run -d --name aevor-ai-ci -p 127.0.0.1:11434:11434 -e ENV=development -e AI_ALLOW_UNAUTHENTICATED=true aevor-ai:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:11434/v1/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs aevor-ai-ci
+          exit 1
+      - name: Remove smoke-test container
+        if: always()
+        run: docker rm -f aevor-ai-ci || true

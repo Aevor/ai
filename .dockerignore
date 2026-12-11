@@ -30,3 +30,17 @@ htmlcov/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Never copy local credentials or model artifacts
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+tests/
+experiments/
