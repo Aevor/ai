@@ -82,7 +82,8 @@ class GeminiProvider(BaseModelProvider):
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "responseSchema": gemini_schema,
-                "temperature": 0.1
+                "temperature": 0.1,
+                "maxOutputTokens": 8192
             }
         }
 
@@ -96,6 +97,9 @@ class GeminiProvider(BaseModelProvider):
                 raise GeminiResponseError(
                     f"Gemini API call failed with status code {response.status_code}: {response.text}"
                 )
+
+            if len(response.content) > 4 * 1024 * 1024:
+                raise GeminiResponseError("Gemini response exceeded the output budget")
 
             response_data = response.json()
 
