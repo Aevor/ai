@@ -24,7 +24,15 @@ class InferenceGuard:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not scope["path"].startswith("/v1/") or scope["method"] not in {"POST", "PUT", "PATCH", "DELETE"}:
+        if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH", "DELETE"}:
+            return await self.app(scope, receive, send)
+
+        # ASGI mounts retain the full path and extend root_path for the child.
+        path = scope["path"]
+        root_path = scope.get("root_path", "")
+        if root_path and (path == root_path or path.startswith(root_path + "/")):
+            path = path[len(root_path):]
+        if not path.startswith("/v1/"):
             return await self.app(scope, receive, send)
 
         async def reject(status, detail, headers=None):

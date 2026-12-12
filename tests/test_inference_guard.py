@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from models.schemas import PRSummary
@@ -50,6 +51,51 @@ def test_body_limit_blocks_provider(guarded_client, monkeypatch):
     headers = {"Authorization": "Bearer test-service-secret"}
     assert client.post("/v1/summarize-diff", json={"diff": "x" * 2048}, headers=headers).status_code == 413
     assert client.post("/v1/summarize-diff", content=iter([b"x" * 600, b"x" * 600]), headers=headers).status_code == 413
+    service.summarize_diff.assert_not_called()
+
+
+@pytest.fixture(params=["/ai", "/v1"])
+def mounted_client(guarded_client, request):
+    _, service = guarded_client
+    parent = FastAPI()
+    parent.mount(request.param, app)
+    with TestClient(parent) as client:
+        yield client, service, request.param
+
+
+@pytest.mark.parametrize("header", [None, "Bearer wrong"])
+def test_mounted_inference_rejects_invalid_credentials(mounted_client, header):
+    client, service, prefix = mounted_client
+    headers = {"Authorization": header} if header is not None else {}
+    response = client.post(prefix + "/v1/summarize-diff", json={"diff": "change"}, headers=headers)
+    assert response.status_code == 401
+    service.summarize_diff.assert_not_called()
+
+
+def test_mounted_body_limit_blocks_provider(mounted_client, monkeypatch):
+    client, service, prefix = mounted_client
+    monkeypatch.setattr(settings, "MAX_INFERENCE_BODY_BYTES", 1024)
+    response = client.post(prefix + "/v1/summarize-diff", json={"diff": "x" * 2048},
+                           headers={"Authorization": "Bearer test-service-secret"})
+    assert response.status_code == 413
+    service.summarize_diff.assert_not_called()
+
+
+def test_mounted_valid_request_and_public_probes(mounted_client):
+    client, service, prefix = mounted_client
+    assert client.get(prefix + "/v1/health").status_code == 200
+    assert client.get(prefix + "/v1/ready").status_code == 200
+    response = client.post(prefix + "/v1/summarize-diff", json={"diff": "change"},
+                           headers={"Authorization": "Bearer test-service-secret"})
+    assert response.status_code == 200
+    service.summarize_diff.assert_awaited_once()
+
+
+def test_root_path_is_removed_only_at_a_segment_boundary(guarded_client):
+    _, service = guarded_client
+    with TestClient(app, root_path="/v") as client:
+        response = client.post("/v1/summarize-diff", json={"diff": "change"})
+    assert response.status_code == 401
     service.summarize_diff.assert_not_called()
 
 

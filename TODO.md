@@ -22,6 +22,7 @@
 - [x] Align route prefix with Aevor Platform contract (canonical /v1 routes)
 - [x] Add Docker configuration and local startup entrypoint
 - [x] Add platform client integration and bind configuration tests
+- [x] Verify service authentication and request budgets on mounted ASGI paths
 
 ## Currently Working On
 
