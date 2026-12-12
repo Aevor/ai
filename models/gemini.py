@@ -111,7 +111,7 @@ class GeminiProvider(BaseModelProvider):
             except (ValidationError, TypeError):
                 raise GeminiResponseError(
                     "Generated content failed validation against schema"
-                ) from err
+                ) from None
 
         except httpx.HTTPError:
             raise GeminiResponseError("HTTP communication with Gemini failed") from None
