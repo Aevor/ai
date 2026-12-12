@@ -1,10 +1,11 @@
 """API integration unit tests for POST /summarize-diff endpoint."""
 
 import logging
+import httpx
 import pytest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
-from models.gemini import GeminiConfigError, GeminiResponseError
+from models.gemini import GeminiConfigError, GeminiProvider, GeminiResponseError
 from models.schemas import PRSummary
 from services.api.v1.endpoints.summarize import get_diff_summary_service
 from services.core.config import settings
@@ -118,6 +119,35 @@ def test_summarize_diff_invalid_model_output_returns_502():
     response = client.post("/v1/summarize-diff", json={"diff": "diff --git a b"})
     assert response.status_code == 502
     assert response.json()["detail"] == "Failed to parse structured summary from AI provider."
+
+
+@pytest.mark.parametrize("generated", [
+    "sentinel-invalid-model-output",
+    '{"summary":"sentinel-invalid-model-output"}',
+    {"summary": "sentinel-invalid-model-output"},
+])
+def test_invalid_provider_output_returns_sanitized_502(generated, caplog):
+    """Exercise provider validation through the API, without calling Gemini."""
+    service = DiffSummaryService(provider=GeminiProvider(api_key="sentinel-provider-key"))
+    app.dependency_overrides[get_diff_summary_service] = lambda: service
+    upstream_response = httpx.Response(200, json={
+        "candidates": [{"content": {"parts": [{"text": generated}]}}],
+    })
+
+    with caplog.at_level(logging.DEBUG), patch(
+        "models.gemini.httpx.AsyncClient.post",
+        AsyncMock(return_value=upstream_response),
+    ) as mock_post:
+        response = TestClient(app).post(
+            "/v1/summarize-diff",
+            json={"diff": "diff --git a/app.py b/app.py\n+sentinel-private-source"},
+        )
+
+    mock_post.assert_awaited_once()
+    assert response.status_code == 502
+    assert response.json() == {"detail": "Failed to parse structured summary from AI provider."}
+    for sentinel in ("sentinel-invalid-model-output", "sentinel-provider-key", "sentinel-private-source"):
+        assert sentinel not in response.text + caplog.text
 
 
 def test_logging_does_not_leak_diff_or_api_key_or_response_body(caplog):
